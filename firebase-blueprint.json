@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal and optional Business profile for marketplace participants",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "personalCity": { "type": "string", "maxLength": 100 },
+        "personalBio": { "type": "string", "maxLength": 500 },
+        "hasBusinessProfile": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["buyer", "supplier", "both"] },
+        "enterpriseCategory": { "type": "string", "maxLength": 60 },
+        "orgId": { "type": "string", "maxLength": 128 },
+        "orgName": { "type": "string", "maxLength": 160 },
+        "businessAddress": { "type": "string", "maxLength": 300 },
+        "businessCity": { "type": "string", "maxLength": 100 },
+        "businessPhone": { "type": "string", "maxLength": 40 },
+        "businessDescription": { "type": "string", "maxLength": 1000 },
+        "isVerifiedBusiness": { "type": "boolean" },
+        "permittedContactChannels": { "type": "array" },
+        "facilities": { "type": "array" },
+        "registeredAt": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["uid", "email", "displayName", "role", "orgId", "orgName", "registeredAt"]
+    },
+    "SupplyListing": {
+      "title": "SupplyListing",
+      "description": "Material or byproduct supply offered in the marketplace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "profileType": { "type": "string", "enum": ["business", "personal"] },
+        "facilityId": { "type": "string", "maxLength": 128 },
+        "facilityName": { "type": "string", "maxLength": 200 },
+        "processId": { "type": "string", "maxLength": 128 },
+        "processName": { "type": "string", "maxLength": 200 },
+        "materialTypeId": { "type": "string", "maxLength": 128 },
+        "materialName": { "type": "string", "maxLength": 200 },
+        "materialGrade": { "type": "string", "maxLength": 500 },
+        "physicalCondition": { "type": "string", "maxLength": 60 },
+        "totalAvailableQuantity": { "type": "number" },
+        "committedQuantity": { "type": "number" },
+        "availableUncommittedQuantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "frequency": { "type": "string", "maxLength": 40 },
+        "collectionLocation": { "type": "string", "maxLength": 250 },
+        "priceUsdPerUnit": { "type": "number" },
+        "commercialTerms": { "type": "string", "maxLength": 60 },
+        "provenanceTier": { "type": "string", "enum": ["verified", "reported", "modelled", "discovered"] },
+        "status": { "type": "string", "enum": ["active", "reserved", "depleted", "pending_verification", "paused"] },
+        "lastConfirmedDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "ownerUid", "facilityName", "materialName", "totalAvailableQuantity", "unit", "collectionLocation", "status", "createdAt"]
+    },
+    "DemandListing": {
+      "title": "DemandListing",
+      "description": "Material or feedstock demand request in the marketplace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "profileType": { "type": "string", "enum": ["business", "personal"] },
+        "facilityId": { "type": "string", "maxLength": 128 },
+        "facilityName": { "type": "string", "maxLength": 200 },
+        "materialTypeId": { "type": "string", "maxLength": 128 },
+        "materialName": { "type": "string", "maxLength": 200 },
+        "acceptableGrades": { "type": "array" },
+        "requiredQuantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "recurrence": { "type": "string", "maxLength": 40 },
+        "maxAcceptableDeliveredCostUsd": { "type": "number" },
+        "receivingLocation": { "type": "string", "maxLength": 250 },
+        "receivingWindow": { "type": "string", "maxLength": 120 },
+        "provenanceTier": { "type": "string", "enum": ["verified", "reported", "modelled", "discovered"] },
+        "status": { "type": "string", "enum": ["active", "fulfilled", "paused"] },
+        "lastConfirmedDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "ownerUid", "facilityName", "materialName", "requiredQuantity", "unit", "receivingLocation", "status", "createdAt"]
+    },
+    "MarketplaceTrade": {
+      "title": "MarketplaceTrade",
+      "description": "Active trade offer and transaction between buyer and seller",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingType": { "type": "string", "enum": ["supply", "demand"] },
+        "materialName": { "type": "string", "maxLength": 200 },
+        "buyerUid": { "type": "string", "maxLength": 128 },
+        "buyerName": { "type": "string", "maxLength": 200 },
+        "sellerUid": { "type": "string", "maxLength": 128 },
+        "sellerName": { "type": "string", "maxLength": 200 },
+        "initiatorUid": { "type": "string", "maxLength": 128 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "offeredPricePerUnit": { "type": "number" },
+        "logisticsPreference": { "type": "string", "enum": ["pickup", "delivery", "flexible"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "completed", "declined", "cancelled"] },
+        "createdAt": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "listingId", "listingType", "materialName", "buyerUid", "buyerName", "sellerUid", "sellerName", "initiatorUid", "quantity", "unit", "status", "createdAt", "updatedAt"]
+    },
+    "TradeMessage": {
+      "title": "TradeMessage",
+      "description": "Message exchanged within a marketplace trade thread",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tradeId": { "type": "string", "maxLength": 128 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 200 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "tradeId", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "Individual video content item with social embed or external playback",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 200, "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string", "maxLength": 5000 },
+        "platform": { "type": "string", "enum": ["youtube", "vimeo", "other"] },
+        "originalUrl": { "type": "string", "maxLength": 1000 },
+        "embedUrl": { "type": "string", "maxLength": 1000 },
+        "videoId": { "type": "string", "maxLength": 100 },
+        "thumbnail": { "type": "string", "maxLength": 1000 },
+        "publicationDate": { "type": "string", "maxLength": 50 },
+        "tags": { "type": "array" },
+        "transcript": { "type": "string", "maxLength": 20000 },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published", "archived"] },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "slug", "platform", "originalUrl", "status", "authorId"]
+    },
+    "FilmSeries": {
+      "title": "FilmSeries",
+      "description": "Short film or documentary series grouping episodes together",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 200, "pattern": "^[a-z0-9-]+$" },
+        "synopsis": { "type": "string", "maxLength": 5000 },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published", "archived"] },
+        "authorId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "slug", "synopsis", "status", "authorId"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Individual film episode belonging to a parent Film Series",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "seriesId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 200, "pattern": "^[a-z0-9-]+$" },
+        "episodeNumber": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published", "archived"] },
+        "authorId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "seriesId", "title", "slug", "episodeNumber", "status", "authorId"]
+    },
+    "FieldNote": {
+      "title": "FieldNote",
+      "description": "Short-form intellectual essay, observation, or research publication",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 200, "pattern": "^[a-z0-9-]+$" },
+        "excerpt": { "type": "string", "maxLength": 1000 },
+        "body": { "type": "string", "maxLength": 50000 },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published", "archived"] },
+        "authorId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "slug", "excerpt", "body", "status", "authorId"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Privileged administrator identity record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "super_admin"] }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Subscriber record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200, "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$" },
+        "topics": { "type": "array" },
+        "subscribedAt": { "type": "string", "maxLength": 50 },
+        "source": { "type": "string", "maxLength": 100 }
+      },
+      "required": ["id", "email", "topics", "subscribedAt", "source"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Personal and business profile records for authenticated users"
+    },
+    "/supplyListings/{listingId}": {
+      "schema": { "$ref": "#/entities/SupplyListing" },
+      "description": "Public supply listings published by personal or business traders"
+    },
+    "/demandListings/{listingId}": {
+      "schema": { "$ref": "#/entities/DemandListing" },
+      "description": "Public demand requests published by personal or business traders"
+    },
+    "/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/MarketplaceTrade" },
+      "description": "Marketplace trade offers and agreements scoped to buyer and seller"
+    },
+    "/trades/{tradeId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TradeMessage" },
+      "description": "Negotiation messages inside a marketplace trade"
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Collection of published and draft video items"
+    },
+    "/filmSeries/{seriesId}": {
+      "schema": { "$ref": "#/entities/FilmSeries" },
+      "description": "Collection of short-film and documentary series"
+    },
+    "/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Collection of film series episodes"
+    },
+    "/fieldNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/FieldNote" },
+      "description": "Collection of editorial field notes and essays"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized administrators"
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Registered subscriber list"
+    }
+  }
+}

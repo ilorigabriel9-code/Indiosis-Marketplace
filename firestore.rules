@@ -1,0 +1,400 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Security Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Explicit Admin Allowlist & Verified Email Check
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true && (
+          request.auth.token.email == 'ilorigabriel9@gmail.com' ||
+          request.auth.token.email == 'iloritolulope02@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'orgId', 'orgName', 'registeredAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'phone', 'personalCity', 'personalBio',
+          'hasBusinessProfile', 'role', 'enterpriseCategory', 'orgId', 'orgName',
+          'businessAddress', 'businessCity', 'businessPhone', 'businessDescription',
+          'isVerifiedBusiness', 'permittedContactChannels', 'facilities',
+          'registeredAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120 &&
+        data.role in ['buyer', 'supplier', 'both'] &&
+        data.orgId is string && data.orgId.size() <= 128 &&
+        data.orgName is string && data.orgName.size() <= 160 &&
+        data.registeredAt is string && data.registeredAt.size() <= 50 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('personalCity' in data) || (data.personalCity is string && data.personalCity.size() <= 100)) &&
+        (!('personalBio' in data) || (data.personalBio is string && data.personalBio.size() <= 500)) &&
+        (!('hasBusinessProfile' in data) || data.hasBusinessProfile is bool) &&
+        (!('enterpriseCategory' in data) || (data.enterpriseCategory is string && data.enterpriseCategory.size() <= 60)) &&
+        (!('businessAddress' in data) || (data.businessAddress is string && data.businessAddress.size() <= 300)) &&
+        (!('businessCity' in data) || (data.businessCity is string && data.businessCity.size() <= 100)) &&
+        (!('businessPhone' in data) || (data.businessPhone is string && data.businessPhone.size() <= 40)) &&
+        (!('businessDescription' in data) || (data.businessDescription is string && data.businessDescription.size() <= 1000)) &&
+        (!('isVerifiedBusiness' in data) || data.isVerifiedBusiness is bool) &&
+        (!('permittedContactChannels' in data) || (data.permittedContactChannels is list && data.permittedContactChannels.size() <= 5)) &&
+        (!('facilities' in data) || (data.facilities is list && data.facilities.size() <= 20)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidSupplyListing(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'facilityId', 'facilityName', 'materialName',
+          'totalAvailableQuantity', 'committedQuantity', 'availableUncommittedQuantity',
+          'unit', 'collectionLocation', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'profileType', 'facilityId', 'facilityName',
+          'processId', 'processName', 'materialTypeId', 'materialName',
+          'materialGrade', 'physicalCondition', 'totalAvailableQuantity',
+          'committedQuantity', 'availableUncommittedQuantity', 'unit',
+          'frequency', 'collectionLocation', 'priceUsdPerUnit', 'commercialTerms',
+          'qualitySpecifications', 'maxContaminants', 'handlingRequirements',
+          'safetyRestrictions', 'provenanceTier', 'evidenceRefs',
+          'status', 'lastConfirmedDate', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.facilityName is string && data.facilityName.size() > 0 && data.facilityName.size() <= 200 &&
+        data.materialName is string && data.materialName.size() > 0 && data.materialName.size() <= 200 &&
+        data.totalAvailableQuantity is number && data.totalAvailableQuantity > 0 &&
+        data.committedQuantity is number && data.committedQuantity >= 0 &&
+        data.availableUncommittedQuantity is number && data.availableUncommittedQuantity >= 0 &&
+        data.unit is string && data.unit.size() > 0 && data.unit.size() <= 60 &&
+        data.collectionLocation is string && data.collectionLocation.size() > 0 && data.collectionLocation.size() <= 250 &&
+        data.status in ['active', 'reserved', 'depleted', 'pending_verification', 'paused'] &&
+        data.createdAt is string && data.createdAt.size() <= 50 &&
+        (!('profileType' in data) || data.profileType in ['business', 'personal']) &&
+        (!('materialGrade' in data) || (data.materialGrade is string && data.materialGrade.size() <= 500)) &&
+        (!('priceUsdPerUnit' in data) || (data.priceUsdPerUnit is number && data.priceUsdPerUnit >= 0));
+    }
+
+    function isValidDemandListing(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'facilityId', 'facilityName', 'materialName',
+          'requiredQuantity', 'unit', 'receivingLocation', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'profileType', 'facilityId', 'facilityName',
+          'processId', 'processName', 'materialTypeId', 'materialName',
+          'acceptableGrades', 'requiredQuantity', 'unit', 'recurrence',
+          'maxAcceptableDeliveredCostUsd', 'receivingLocation', 'receivingWindow',
+          'mandatorySpecifications', 'maxContaminantThresholds', 'permittedPretreatment',
+          'provenanceTier', 'status', 'lastConfirmedDate', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.facilityName is string && data.facilityName.size() > 0 && data.facilityName.size() <= 200 &&
+        data.materialName is string && data.materialName.size() > 0 && data.materialName.size() <= 200 &&
+        data.requiredQuantity is number && data.requiredQuantity > 0 &&
+        data.unit is string && data.unit.size() > 0 && data.unit.size() <= 60 &&
+        data.receivingLocation is string && data.receivingLocation.size() > 0 && data.receivingLocation.size() <= 250 &&
+        data.status in ['active', 'fulfilled', 'paused'] &&
+        data.createdAt is string && data.createdAt.size() <= 50 &&
+        (!('profileType' in data) || data.profileType in ['business', 'personal']) &&
+        (!('acceptableGrades' in data) || (data.acceptableGrades is list && data.acceptableGrades.size() <= 10)) &&
+        (!('maxAcceptableDeliveredCostUsd' in data) || (data.maxAcceptableDeliveredCostUsd is number && data.maxAcceptableDeliveredCostUsd >= 0));
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll([
+          'id', 'listingId', 'listingType', 'materialName',
+          'buyerUid', 'buyerName', 'sellerUid', 'sellerName',
+          'initiatorUid', 'quantity', 'unit', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'listingId', 'listingType', 'materialName',
+          'buyerUid', 'buyerName', 'sellerUid', 'sellerName',
+          'initiatorUid', 'quantity', 'unit', 'offeredPricePerUnit',
+          'logisticsPreference', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.listingId is string && data.listingId.size() <= 128 &&
+        data.listingType in ['supply', 'demand'] &&
+        data.materialName is string && data.materialName.size() > 0 && data.materialName.size() <= 200 &&
+        data.buyerUid is string && data.buyerUid.size() <= 128 &&
+        data.buyerName is string && data.buyerName.size() > 0 && data.buyerName.size() <= 200 &&
+        data.sellerUid is string && data.sellerUid.size() <= 128 &&
+        data.sellerName is string && data.sellerName.size() > 0 && data.sellerName.size() <= 200 &&
+        data.initiatorUid is string && data.initiatorUid.size() <= 128 &&
+        data.quantity is number && data.quantity > 0 &&
+        data.unit is string && data.unit.size() > 0 && data.unit.size() <= 60 &&
+        (!('offeredPricePerUnit' in data) || (data.offeredPricePerUnit is number && data.offeredPricePerUnit >= 0)) &&
+        (!('logisticsPreference' in data) || data.logisticsPreference in ['pickup', 'delivery', 'flexible']) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.status in ['pending', 'accepted', 'completed', 'declined', 'cancelled'] &&
+        data.createdAt is string && data.createdAt.size() <= 50 &&
+        data.updatedAt is string && data.updatedAt.size() <= 50;
+    }
+
+    function isValidTradeMessage(data, tradeId) {
+      return data.keys().hasAll(['id', 'tradeId', 'senderUid', 'senderName', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'tradeId', 'senderUid', 'senderName', 'text', 'createdAt']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.tradeId is string && data.tradeId == tradeId &&
+        data.senderUid is string && data.senderUid == request.auth.uid &&
+        data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 200 &&
+        data.text is string && data.text.size() > 0 && data.text.size() <= 2000 &&
+        data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll(['id', 'title', 'slug', 'platform', 'originalUrl', 'status', 'authorId']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200 &&
+        data.platform in ['youtube', 'vimeo', 'other'] &&
+        data.originalUrl is string && data.originalUrl.size() <= 1000 &&
+        data.status in ['draft', 'scheduled', 'published', 'archived'] &&
+        data.authorId is string && data.authorId == request.auth.uid;
+    }
+
+    function isValidFilmSeries(data) {
+      return data.keys().hasAll(['id', 'title', 'slug', 'synopsis', 'status', 'authorId']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200 &&
+        data.synopsis is string && data.synopsis.size() <= 5000 &&
+        data.status in ['draft', 'scheduled', 'published', 'archived'] &&
+        data.authorId is string && data.authorId == request.auth.uid;
+    }
+
+    function isValidEpisode(data) {
+      return data.keys().hasAll(['id', 'seriesId', 'title', 'slug', 'episodeNumber', 'status', 'authorId']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.seriesId is string && data.seriesId.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200 &&
+        data.episodeNumber is number &&
+        data.status in ['draft', 'scheduled', 'published', 'archived'] &&
+        data.authorId is string && data.authorId == request.auth.uid;
+    }
+
+    function isValidFieldNote(data) {
+      return data.keys().hasAll(['id', 'title', 'slug', 'excerpt', 'body', 'status', 'authorId']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200 &&
+        data.excerpt is string && data.excerpt.size() <= 1000 &&
+        data.body is string && data.body.size() <= 50000 &&
+        data.status in ['draft', 'scheduled', 'published', 'archived'] &&
+        data.authorId is string && data.authorId == request.auth.uid;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['id', 'email', 'role']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.role in ['admin', 'super_admin'];
+    }
+
+    function isValidNewsletterSubscriber(data) {
+      return data.keys().hasAll(['id', 'email', 'topics', 'subscribedAt', 'source']) &&
+        data.keys().hasOnly(['id', 'email', 'topics', 'subscribedAt', 'source', 'active']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.email is string && data.email.size() > 3 && data.email.size() <= 200 &&
+        data.email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$') &&
+        data.subscribedAt is string && data.subscribedAt.size() <= 50 &&
+        data.topics is list && data.topics.size() <= 10 &&
+        data.source is string && data.source.size() <= 100;
+    }
+
+    // Users Collection (Personal & Business Profile — strict PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isSignedIn() &&
+        (request.auth.uid == userId || isAdmin()) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isSignedIn() &&
+        (request.auth.uid == userId || isAdmin()) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().registeredAt == existing().registeredAt;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Supply Listings Collection (Public browse, authenticated owner write)
+    match /supplyListings/{listingId} {
+      allow get: if isValidId(listingId);
+      allow list: if true;
+      allow create: if isValidId(listingId) && isSignedIn() &&
+        isValidSupplyListing(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isValidId(listingId) && isSignedIn() &&
+        isValidSupplyListing(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+      allow delete: if isValidId(listingId) && isSignedIn() &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Demand Listings Collection (Public browse, authenticated owner write)
+    match /demandListings/{listingId} {
+      allow get: if isValidId(listingId);
+      allow list: if true;
+      allow create: if isValidId(listingId) && isSignedIn() &&
+        isValidDemandListing(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isValidId(listingId) && isSignedIn() &&
+        isValidDemandListing(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+      allow delete: if isValidId(listingId) && isSignedIn() &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Marketplace Trades Collection (Scoped strictly to Buyer & Seller)
+    match /trades/{tradeId} {
+      allow get: if isValidId(tradeId) && isSignedIn() &&
+        (existing().buyerUid == request.auth.uid || existing().sellerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(tradeId) && isSignedIn() &&
+        isValidTrade(incoming()) &&
+        incoming().initiatorUid == request.auth.uid &&
+        (incoming().buyerUid == request.auth.uid || incoming().sellerUid == request.auth.uid);
+      allow update: if isValidId(tradeId) && isSignedIn() &&
+        isValidTrade(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().buyerUid == existing().buyerUid &&
+        incoming().sellerUid == existing().sellerUid &&
+        incoming().initiatorUid == existing().initiatorUid &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().buyerUid == request.auth.uid || existing().sellerUid == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'quantity', 'offeredPricePerUnit', 'notes', 'updatedAt']);
+      allow delete: if isValidId(tradeId) && isAdmin();
+
+      // Trade Messages Subcollection (Master Gate referencing parent trade)
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && (
+          get(/databases/$(database)/documents/trades/$(tradeId)).data.buyerUid == request.auth.uid ||
+          get(/databases/$(database)/documents/trades/$(tradeId)).data.sellerUid == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(messageId) && isSignedIn() &&
+          isValidTradeMessage(incoming(), tradeId) && (
+            get(/databases/$(database)/documents/trades/$(tradeId)).data.buyerUid == request.auth.uid ||
+            get(/databases/$(database)/documents/trades/$(tradeId)).data.sellerUid == request.auth.uid ||
+            isAdmin()
+          );
+      }
+    }
+
+    // Legacy & Supporting Collections (preserved cleanly)
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(videoId) && isAdmin() && isValidVideo(incoming());
+      allow update: if isValidId(videoId) && isAdmin() && isValidVideo(incoming()) && incoming().authorId == existing().authorId;
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    match /filmSeries/{seriesId} {
+      allow get: if isValidId(seriesId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(seriesId) && isAdmin() && isValidFilmSeries(incoming());
+      allow update: if isValidId(seriesId) && isAdmin() && isValidFilmSeries(incoming()) && incoming().authorId == existing().authorId;
+      allow delete: if isValidId(seriesId) && isAdmin();
+    }
+
+    match /episodes/{episodeId} {
+      allow get: if isValidId(episodeId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(episodeId) && isAdmin() && isValidEpisode(incoming());
+      allow update: if isValidId(episodeId) && isAdmin() && isValidEpisode(incoming()) && incoming().authorId == existing().authorId;
+      allow delete: if isValidId(episodeId) && isAdmin();
+    }
+
+    match /fieldNotes/{noteId} {
+      allow get: if isValidId(noteId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(noteId) && isAdmin() && isValidFieldNote(incoming());
+      allow update: if isValidId(noteId) && isAdmin() && isValidFieldNote(incoming()) && incoming().authorId == existing().authorId;
+      allow delete: if isValidId(noteId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming());
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming());
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /newsletterSubscribers/{subscriberId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(subscriberId) && isValidNewsletterSubscriber(incoming());
+      allow update, delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.senderUid == request.auth.uid || resource.data.recipientOrgId == request.auth.uid || isAdmin());
+      allow create: if isValidId(enquiryId) && isSignedIn();
+      allow update: if isValidId(enquiryId) && isSignedIn();
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    match /exchanges/{exchangeId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(exchangeId) && isSignedIn();
+      allow delete: if isValidId(exchangeId) && isAdmin();
+    }
+
+    match /batchPassports/{passportId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(passportId) && isSignedIn();
+      allow delete: if isValidId(passportId) && isAdmin();
+    }
+
+    match /discoveredBusinesses/{businessId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(businessId) && isSignedIn();
+      allow delete: if isValidId(businessId) && isAdmin();
+    }
+
+    match /marketClusters/{clusterId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(clusterId) && isSignedIn();
+      allow delete: if isValidId(clusterId) && isAdmin();
+    }
+
+    match /importBatches/{batchId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(batchId) && isSignedIn();
+      allow delete: if isValidId(batchId) && isAdmin();
+    }
+  }
+}

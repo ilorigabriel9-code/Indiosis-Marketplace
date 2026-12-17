@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Custom Palette Tokens: #080808, #387F39, #A2CA71, #F4CE14 */
+  --color-obsidian: #080808;
+  --color-forest: #387F39;
+  --color-forest-dark: #2C672D;
+  --color-sage: #A2CA71;
+  --color-lime: #A2CA71;
+  --color-gold: #F4CE14;
+  --color-paper: #F6F7F5;
+  --color-paper-muted: #EEF1EC;
+  --color-paper-warm: #FFFFFF;
+  --color-charcoal: #080808;
+  --color-charcoal-light: #4B524C;
+}
+
+:root {
+  --color-obsidian: #080808;
+  --color-forest: #387F39;
+  --color-sage: #A2CA71;
+  --color-gold: #F4CE14;
+  --color-paper: #F6F7F5;
+  --color-surface: #FFFFFF;
+  --color-charcoal: #080808;
+  --color-muted: #525953;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  background-color: var(--color-paper);
+  color: var(--color-charcoal);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark {
+  background-color: #080808;
+  color: #F6F7F5;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-paper);
+  color: var(--color-charcoal);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark body {
+  background-color: #080808;
+  color: #F6F7F5;
+}
+
+h1, h2, h3, h4, .font-serif {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background-color: #387F39;
+  color: #FFFFFF;
+}
+
+html.dark ::selection {
+  background-color: #F4CE14;
+  color: #080808;
+}
+
+/* Minimalist subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(8, 8, 8, 0.18);
+  border-radius: 9999px;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 127, 57, 0.45);
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(162, 202, 113, 0.45);
+}
+
+/* Accessible focus ring style */
+:focus-visible {
+  outline: 2px solid #387F39;
+  outline-offset: 2px;
+}
+html.dark :focus-visible {
+  outline: 2px solid #F4CE14;
+  outline-offset: 2px;
+}
