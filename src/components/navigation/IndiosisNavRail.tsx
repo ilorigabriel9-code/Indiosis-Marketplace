@@ -60,18 +60,17 @@ export const IndiosisNavRail: React.FC<IndiosisNavRailProps> = ({
       {/* Top Header Bar */}
       <header className="sticky top-0 z-30 w-full bg-[#F6F7F5]/90 dark:bg-[#080808]/90 backdrop-blur-md border-b border-[#080808]/[0.08] dark:border-white/[0.1] transition-colors">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
-          {/* Left: Brand Wordmark */}
+          {/* Left: Brand Logo */}
           <button
             onClick={() => setActiveView('listings')}
-            className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 group focus-visible:outline-none"
+            className="flex items-center text-left whitespace-nowrap shrink-0 group focus-visible:outline-none"
             aria-label="Indiosis Listings Home"
           >
-            <div className="w-9 h-9 rounded-full bg-[#387F39] dark:bg-[#A2CA71] text-white dark:text-[#080808] flex items-center justify-center font-semibold text-xs tracking-tight shadow-xs">
-              {isAuthenticated && firstName ? firstName.charAt(0).toUpperCase() : 'IN'}
-            </div>
-            <span className="font-display font-semibold text-lg tracking-tight text-[#080808] dark:text-[#F6F7F5]">
-              Indiosis
-            </span>
+            <img
+              src="/assets/aistudio/Indiosis_Mrkt_Full_4x-8_d917356d.png"
+              alt="Indiosis Marketplace"
+              className="h-8 sm:h-9 w-auto object-contain dark:brightness-125 transition-opacity group-hover:opacity-90"
+            />
           </button>
 
           {/* Center: Main Navigation */}

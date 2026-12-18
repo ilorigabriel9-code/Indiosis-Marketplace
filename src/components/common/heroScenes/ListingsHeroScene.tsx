@@ -394,27 +394,6 @@ export const ListingsHeroScene: React.FC<SceneProps> = ({
           </g>
         );
       })}
-
-      {/* Interactive Footer Actions */}
-      <g className="cursor-pointer" onClick={() => onAction?.('create')}>
-        <rect x="20" y="180" width="84" height="18" rx="9" fill="#387F39" />
-        <text x="62" y="192" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#FFFFFF">
-          + Post Resource
-        </text>
-      </g>
-      <g className="cursor-pointer" onClick={() => onAction?.('marketplace')}>
-        <rect
-          x="110"
-          y="180"
-          width="94"
-          height="18"
-          rx="9"
-          fill="#F4CE14"
-        />
-        <text x="157" y="192" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#080808">
-          Marketplace →
-        </text>
-      </g>
     </svg>
   );
 };

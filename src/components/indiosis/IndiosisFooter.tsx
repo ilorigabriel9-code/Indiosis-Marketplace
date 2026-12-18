@@ -16,13 +16,12 @@ export const IndiosisFooter: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[#080808]/[0.08] dark:border-white/[0.1]">
           {/* Brand Description */}
           <div className="md:col-span-5 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#387F39] dark:bg-[#A2CA71] text-white dark:text-[#080808] flex items-center justify-center font-semibold text-xs">
-                IN
-              </div>
-              <span className="font-display font-semibold text-lg tracking-tight">
-                Indiosis
-              </span>
+            <div>
+              <img
+                src="/assets/aistudio/Indiosis_Mrkt_Full_4x-8_d917356d.png"
+                alt="Indiosis Marketplace"
+                className="h-9 w-auto object-contain dark:brightness-125"
+              />
             </div>
 
             <p className="text-xs text-[#525953] dark:text-[#9CA39D] leading-relaxed max-w-sm">

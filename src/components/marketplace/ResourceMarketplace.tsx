@@ -69,6 +69,12 @@ export const ResourceMarketplace: React.FC<ResourceMarketplaceProps> = ({ mode =
   const [location, setLocation] = useState('');
   const [isSubmittingListing, setIsSubmittingListing] = useState(false);
 
+  // Listing Detail Modal state
+  const [detailTarget, setDetailTarget] = useState<{
+    listing: SupplyListing | DemandListing;
+    type: 'supply' | 'demand';
+  } | null>(null);
+
   // Trade Offer Modal state
   const [tradeTarget, setTradeTarget] = useState<{
     listing: SupplyListing | DemandListing;
@@ -267,147 +273,123 @@ export const ResourceMarketplace: React.FC<ResourceMarketplaceProps> = ({ mode =
   }, [supplyListings, demandListings]);
 
   const renderSupplyCard = (listing: SupplyListing, showDelete = false) => (
-    <div
+    <article
       key={listing.id}
-      className="p-5 bg-white dark:bg-[#121412] border border-[#080808]/[0.08] dark:border-white/[0.1] rounded-3xl flex flex-col justify-between gap-4 shadow-[0_2px_12px_rgba(8,8,8,0.03)] hover:border-[#387F39]/50 dark:hover:border-[#A2CA71]/50 transition-colors"
+      role="button"
+      tabIndex={0}
+      onClick={() => setDetailTarget({ listing, type: 'supply' })}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setDetailTarget({ listing, type: 'supply' });
+        }
+      }}
+      className="p-5 sm:p-6 bg-white dark:bg-[#121412] border border-[#080808]/[0.08] dark:border-white/[0.1] rounded-3xl flex flex-col justify-between gap-4 shadow-[0_2px_12px_rgba(8,8,8,0.03)] hover:border-[#387F39] dark:hover:border-[#A2CA71] transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#387F39] dark:focus-visible:ring-[#A2CA71]"
     >
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 text-xs text-[#525953] dark:text-[#9CA39D]">
-          <span className="font-semibold text-[#387F39] dark:text-[#A2CA71]">
-            Supply · {listing.profileType === 'personal' ? 'Personal' : 'Business'}
-          </span>
-          <span className="truncate max-w-[160px] text-right">{listing.facilityName}</span>
-        </div>
+      <div className="space-y-2.5">
+        <h3 className="font-display text-lg font-semibold text-[#080808] dark:text-white leading-snug">
+          {listing.materialName}
+        </h3>
 
-        <div>
-          <h3 className="font-display text-lg font-semibold text-[#080808] dark:text-white leading-snug">
-            {listing.materialName}
-          </h3>
-          {listing.materialGrade && (
-            <p className="text-xs text-[#525953] dark:text-[#9CA39D] line-clamp-2 mt-1 leading-relaxed">
-              {listing.materialGrade}
-            </p>
-          )}
-        </div>
+        <p className="text-xs text-[#525953] dark:text-[#9CA39D] line-clamp-2 leading-relaxed">
+          {listing.materialGrade || 'Supply listing available for direct trade.'}
+        </p>
+      </div>
 
-        <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#EEF1EC] dark:bg-[#1B1F1B] rounded-2xl text-xs">
-          <div>
-            <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">Available</span>
-            <span className="font-mono font-semibold text-[#080808] dark:text-white tabular-nums">
-              {listing.availableUncommittedQuantity.toLocaleString()} {listing.unit}
-            </span>
-          </div>
-          <div>
-            <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">Price</span>
-            <span className="font-mono font-semibold text-[#387F39] dark:text-[#A2CA71] tabular-nums">
-              {listing.priceUsdPerUnit ? `${formatNaira(listing.priceUsdPerUnit)} / unit` : 'Negotiable'}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs text-[#525953] dark:text-[#9CA39D]">
+      <div className="pt-3 border-t border-[#080808]/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 text-xs text-[#525953] dark:text-[#9CA39D] min-w-0">
           <MapPin className="w-3.5 h-3.5 shrink-0 text-[#387F39] dark:text-[#A2CA71]" />
           <span className="truncate">{listing.collectionLocation}</span>
         </div>
-      </div>
-
-      <div className="pt-3 border-t border-[#080808]/[0.08] dark:border-white/[0.1] flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] text-[#525953] dark:text-[#9CA39D] tabular-nums">
-          {listing.lastConfirmedDate}
-        </span>
 
         {showDelete ? (
           <button
-            onClick={() => handleDeleteListing(listing.id, 'supply')}
-            className="px-3.5 py-2 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-medium flex items-center gap-1.5 hover:bg-rose-500/20"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDeleteListing(listing.id, 'supply');
+            }}
+            className="px-3.5 py-2 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-medium flex items-center gap-1.5 hover:bg-rose-500/20 whitespace-nowrap shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Remove</span>
           </button>
         ) : (
           <button
-            onClick={() => handleOpenTradeModal(listing, 'supply')}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenTradeModal(listing, 'supply');
+            }}
             className="px-4 py-2 bg-[#387F39] hover:bg-[#2E6B30] text-white dark:bg-[#A2CA71] dark:text-[#080808] rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
           >
-            <span>Buy / Trade</span>
+            <span>Buy Supply</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 
   const renderDemandCard = (demand: DemandListing, showDelete = false) => (
-    <div
+    <article
       key={demand.id}
-      className="p-5 bg-white dark:bg-[#121412] border border-[#080808]/[0.08] dark:border-white/[0.1] rounded-3xl flex flex-col justify-between gap-4 shadow-[0_2px_12px_rgba(8,8,8,0.03)] hover:border-[#F4CE14]/70 dark:hover:border-[#F4CE14]/60 transition-colors"
+      role="button"
+      tabIndex={0}
+      onClick={() => setDetailTarget({ listing: demand, type: 'demand' })}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setDetailTarget({ listing: demand, type: 'demand' });
+        }
+      }}
+      className="p-5 sm:p-6 bg-white dark:bg-[#121412] border border-[#080808]/[0.08] dark:border-white/[0.1] rounded-3xl flex flex-col justify-between gap-4 shadow-[0_2px_12px_rgba(8,8,8,0.03)] hover:border-[#F4CE14] dark:hover:border-[#F4CE14]/80 transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4CE14]"
     >
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 text-xs text-[#525953] dark:text-[#9CA39D]">
-          <span className="font-semibold text-[#7A6200] dark:text-[#F4CE14]">
-            Demand · {demand.profileType === 'personal' ? 'Personal' : 'Business'}
-          </span>
-          <span className="truncate max-w-[160px] text-right">{demand.facilityName}</span>
-        </div>
+      <div className="space-y-2.5">
+        <h3 className="font-display text-lg font-semibold text-[#080808] dark:text-white leading-snug">
+          {demand.materialName}
+        </h3>
 
-        <div>
-          <h3 className="font-display text-lg font-semibold text-[#080808] dark:text-white leading-snug">
-            {demand.materialName}
-          </h3>
-          {demand.acceptableGrades && demand.acceptableGrades.length > 0 && (
-            <p className="text-xs text-[#525953] dark:text-[#9CA39D] line-clamp-2 mt-1 leading-relaxed">
-              {demand.acceptableGrades.join(' · ')}
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#EEF1EC] dark:bg-[#1B1F1B] rounded-2xl text-xs">
-          <div>
-            <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">Needed</span>
-            <span className="font-mono font-semibold text-[#080808] dark:text-white tabular-nums">
-              {demand.requiredQuantity.toLocaleString()} {demand.unit}
-            </span>
-          </div>
-          <div>
-            <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">Target Budget</span>
-            <span className="font-mono font-semibold text-[#387F39] dark:text-[#A2CA71] tabular-nums">
-              {demand.maxAcceptableDeliveredCostUsd
-                ? `${formatNaira(demand.maxAcceptableDeliveredCostUsd)} / unit`
-                : 'Open Offer'}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs text-[#525953] dark:text-[#9CA39D]">
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#387F39] dark:text-[#A2CA71]" />
-          <span className="truncate">{demand.receivingLocation}</span>
-        </div>
+        <p className="text-xs text-[#525953] dark:text-[#9CA39D] line-clamp-2 leading-relaxed">
+          {demand.acceptableGrades && demand.acceptableGrades.length > 0
+            ? demand.acceptableGrades.join(' · ')
+            : 'Buyer demand request seeking verified regional supply.'}
+        </p>
       </div>
 
-      <div className="pt-3 border-t border-[#080808]/[0.08] dark:border-white/[0.1] flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] text-[#525953] dark:text-[#9CA39D] tabular-nums">
-          {demand.lastConfirmedDate}
-        </span>
+      <div className="pt-3 border-t border-[#080808]/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 text-xs text-[#525953] dark:text-[#9CA39D] min-w-0">
+          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#F4CE14]" />
+          <span className="truncate">{demand.receivingLocation}</span>
+        </div>
 
         {showDelete ? (
           <button
-            onClick={() => handleDeleteListing(demand.id, 'demand')}
-            className="px-3.5 py-2 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-medium flex items-center gap-1.5 hover:bg-rose-500/20"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDeleteListing(demand.id, 'demand');
+            }}
+            className="px-3.5 py-2 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-medium flex items-center gap-1.5 hover:bg-rose-500/20 whitespace-nowrap shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Remove</span>
           </button>
         ) : (
           <button
-            onClick={() => handleOpenTradeModal(demand, 'demand')}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenTradeModal(demand, 'demand');
+            }}
             className="px-4 py-2 bg-[#080808] hover:bg-[#222622] text-white dark:bg-[#F4CE14] dark:text-[#080808] rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
           >
-            <span>Offer Supply</span>
+            <span>Fill Demand</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 
   return (
@@ -578,6 +560,188 @@ export const ResourceMarketplace: React.FC<ResourceMarketplaceProps> = ({ mode =
               {myDemand.map((d) => renderDemandCard(d, true))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Full Listing Details Modal */}
+      {detailTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+          onClick={() => setDetailTarget(null)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-white dark:bg-[#121412] border border-[#080808]/[0.1] dark:border-white/[0.12] rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {(() => {
+              const isSupply = detailTarget.type === 'supply';
+              const s = isSupply ? (detailTarget.listing as SupplyListing) : null;
+              const d = !isSupply ? (detailTarget.listing as DemandListing) : null;
+              const isOwner = Boolean(profile && detailTarget.listing.ownerUid === profile.uid);
+
+              return (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span
+                          className={`font-semibold ${
+                            isSupply
+                              ? 'text-[#387F39] dark:text-[#A2CA71]'
+                              : 'text-[#7A6200] dark:text-[#F4CE14]'
+                          }`}
+                        >
+                          {isSupply ? 'Supply Listing' : 'Demand Request'}
+                        </span>
+                        <span aria-hidden="true" className="text-[#525953] dark:text-[#9CA39D]">·</span>
+                        <span className="text-[#525953] dark:text-[#9CA39D]">
+                          {detailTarget.listing.profileType === 'personal' ? 'Personal' : 'Business'}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-2xl font-semibold text-[#080808] dark:text-white leading-snug">
+                        {detailTarget.listing.materialName}
+                      </h3>
+                      <p className="text-xs font-medium text-[#525953] dark:text-[#9CA39D]">
+                        {detailTarget.listing.facilityName}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setDetailTarget(null)}
+                      aria-label="Close details"
+                      className="w-8 h-8 rounded-full bg-[#EEF1EC] dark:bg-[#1B1F1B] flex items-center justify-center text-[#525953] dark:text-[#9CA39D] hover:text-[#080808] dark:hover:text-white shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Description / Specifications */}
+                  <div className="space-y-1 text-xs">
+                    <span className="font-medium text-[#525953] dark:text-[#9CA39D]">
+                      Description & Specifications
+                    </span>
+                    <p className="text-sm text-[#080808] dark:text-[#E5E8E4] leading-relaxed">
+                      {s
+                        ? s.materialGrade || 'Standard commercial industrial material lot.'
+                        : d?.acceptableGrades?.join(' · ') || 'Standard commercial buyer specification.'}
+                    </p>
+                  </div>
+
+                  {/* Core Quantity, Price, Frequency, Address Grid */}
+                  <div className="grid grid-cols-2 gap-3.5 p-4 bg-[#EEF1EC] dark:bg-[#1B1F1B] rounded-2xl text-xs">
+                    <div>
+                      <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">
+                        {isSupply ? 'Available Quantity' : 'Required Quantity'}
+                      </span>
+                      <span className="font-mono font-semibold text-[#080808] dark:text-white tabular-nums mt-0.5 block">
+                        {s
+                          ? `${s.availableUncommittedQuantity.toLocaleString()} ${s.unit}`
+                          : `${d?.requiredQuantity.toLocaleString()} ${d?.unit}`}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">
+                        {isSupply ? 'Unit Price' : 'Target Budget'}
+                      </span>
+                      <span className="font-mono font-semibold text-[#387F39] dark:text-[#A2CA71] tabular-nums mt-0.5 block">
+                        {s
+                          ? s.priceUsdPerUnit
+                            ? `${formatNaira(s.priceUsdPerUnit)} / unit`
+                            : 'Negotiable'
+                          : d?.maxAcceptableDeliveredCostUsd
+                          ? `${formatNaira(d.maxAcceptableDeliveredCostUsd)} / unit`
+                          : 'Open Offer'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">
+                        {isSupply ? 'Supply Frequency' : 'Recurrence'}
+                      </span>
+                      <span className="font-medium capitalize text-[#080808] dark:text-white mt-0.5 block">
+                        {s ? s.frequency : d?.recurrence}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">
+                        Confirmed Date
+                      </span>
+                      <span className="font-mono text-[#080808] dark:text-white tabular-nums mt-0.5 block">
+                        {detailTarget.listing.lastConfirmedDate}
+                      </span>
+                    </div>
+
+                    <div className="col-span-2 pt-2 border-t border-[#080808]/[0.06] dark:border-white/[0.08]">
+                      <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block">
+                        {isSupply ? 'Collection Address' : 'Receiving Address'}
+                      </span>
+                      <div className="flex items-center gap-1.5 font-medium text-[#080808] dark:text-white mt-0.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 text-[#387F39] dark:text-[#A2CA71]" />
+                        <span>{s ? s.collectionLocation : d?.receivingLocation}</span>
+                      </div>
+                      {d?.receivingWindow && (
+                        <span className="text-[11px] text-[#525953] dark:text-[#9CA39D] block mt-1">
+                          Receiving window: {d.receivingWindow}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Modal Footer Actions */}
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5">
+                    {isOwner ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await handleDeleteListing(detailTarget.listing.id, detailTarget.type);
+                          setDetailTarget(null);
+                        }}
+                        className="px-4 py-2.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-semibold flex items-center gap-1.5 hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove Listing</span>
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-[#525953] dark:text-[#9CA39D]">
+                        Direct marketplace exchange
+                      </span>
+                    )}
+
+                    <div className="flex items-center gap-2 ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => setDetailTarget(null)}
+                        className="px-4 py-2.5 rounded-full border border-[#080808]/[0.12] dark:border-white/[0.14] text-xs font-medium text-[#333833] dark:text-[#D1D5D1]"
+                      >
+                        Close
+                      </button>
+                      {!isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target = detailTarget;
+                            setDetailTarget(null);
+                            handleOpenTradeModal(target.listing, target.type);
+                          }}
+                          className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                            isSupply
+                              ? 'bg-[#387F39] hover:bg-[#2E6B30] text-white dark:bg-[#A2CA71] dark:text-[#080808]'
+                              : 'bg-[#080808] hover:bg-[#222622] text-white dark:bg-[#F4CE14] dark:text-[#080808]'
+                          }`}
+                        >
+                          <span>{isSupply ? 'Buy Supply' : 'Fill Demand'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         </div>
       )}
 
